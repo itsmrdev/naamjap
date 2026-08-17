@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Naam Jap Counter</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:Arial,sans-serif;background:#f7f1e8}
+.container{text-align:center;padding:25px 15px}
+h1{font-size:32px;margin:0 0 20px}
+.limit-box{margin-bottom:20px}
+.limit-box label{display:block;margin-bottom:8px;font-size:18px}
+#limit{width:160px;padding:12px;border:1px solid #ccc;border-radius:8px;text-align:center;font-size:18px}
+#count{font-size:72px;font-weight:bold;margin:20px 0 30px}
+#japButton{width:220px;height:220px;border:0;border-radius:50%;background:#d97706;color:#fff;font-size:28px;font-weight:bold;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#japButton:active{transform:scale(.96)}
+#resetButton{display:block;margin:30px auto 0;padding:10px 20px;border:0;border-radius:8px;background:#555;color:#fff;font-size:16px}
+.status{margin-top:18px;font-size:14px;color:#666}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>🙏 Naam Jap</h1>
+
+<div class="limit-box">
+<label for="limit">Set Limit</label>
+<input type="number" id="limit" min="1" inputmode="numeric" placeholder="e.g. 108">
+</div>
+
+<div id="count">0</div>
+
+<button type="button" id="japButton">जप करें</button>
+<button type="button" id="resetButton">Reset</button>
+
+<div class="status">🔊 Sound &nbsp; 📳 Vibration on limit</div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var countElement = document.getElementById("count");
+  var japButton = document.getElementById("japButton");
+  var resetButton = document.getElementById("resetButton");
+  var limitInput = document.getElementById("limit");
+
+  var count = parseInt(localStorage.getItem("naamJapCount"), 10);
+  var limit = parseInt(localStorage.getItem("naamJapLimit"), 10);
+
+  if (!Number.isFinite(count) || count < 0) count = 0;
+  if (!Number.isFinite(limit) || limit < 0) limit = 0;
+
+  function updateCount() {
+    countElement.textContent = String(count);
+    localStorage.setItem("naamJapCount", String(count));
+  }
+
+  function saveLimit() {
+    limit = parseInt(limitInput.value, 10);
+    if (!Number.isFinite(limit) || limit < 1) limit = 0;
+    localStorage.setItem("naamJapLimit", String(limit));
+  }
+
+  function playLimitSound() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      var audio = new AC();
+      var osc = audio.createOscillator();
+      var gain = audio.createGain();
+
+      osc.frequency.value = 880;
+      gain.gain.value = 0.25;
+      osc.connect(gain);
+      gain.connect(audio.destination);
+      osc.start();
+      osc.stop(audio.currentTime + 0.3);
+    } catch (e) {}
+  }
+
+  function reachedLimit() {
+    if (navigator.vibrate) {
+      navigator.vibrate([300,150,300,150,700]);
+    }
+    playLimitSound();
+    setTimeout(function () {
+      alert("🙏 Naam Jap limit completed: " + limit);
+    }, 100);
+  }
+
+  // ONE and ONLY increment handler.
+  function increment() {
+    count = count + 1;
+    updateCount();
+
+    if (limit > 0 && count === limit) {
+      reachedLimit();
+    }
+  }
+
+  // click works on Android Chrome/WebView and desktop.
+  japButton.onclick = increment;
+
+  limitInput.oninput = saveLimit;
+
+  resetButton.onclick = function () {
+    count = 0;
+    updateCount();
+  };
+
+  if (limit > 0) limitInput.value = String(limit);
+  updateCount();
+})();
+</script>
+</body>
+</html>
